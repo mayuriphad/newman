@@ -1,0 +1,25 @@
+name: Verify Newman response timings
+on:
+  push:
+    branches: [verify/timings-3138]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0c1f908c1c768a6d803a2697f353c54d75aef982
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+      - run: npm ci
+      - name: Run full test suite
+        shell: bash
+        run: |
+          npm test > "$RUNNER_TEMP/newman.log" 2>&1 || { tail -n 160 "$RUNNER_TEMP/newman.log"; exit 1; }
+          grep -E "[0-9]+ passing|[0-9]+ pending|[0-9]+ failing" "$RUNNER_TEMP/newman.log"
